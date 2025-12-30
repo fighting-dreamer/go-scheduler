@@ -22,7 +22,7 @@ func (r *LocalExecutionLogRepo) Add(el entity.ExecutionLog) (*entity.ExecutionLo
 	el.ID = uuid.NewString()
 	el.CreatedAt = time.Now()
 	el.Status = entity.ExecutionStatus_PENDING
-	
+
 	r.logList = append(r.logList, &el)
 	return &el, nil
 }

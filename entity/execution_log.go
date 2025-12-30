@@ -19,7 +19,7 @@ type ExecutionLog struct {
 	CreatedAt          time.Time       `json:"created_at,omitempty"`
 	StartedAt          time.Time       `json:"started_at,omitempty"`
 	WorkerID           int             `json:"worker_id,omitempty"`
-	LeaseAcquiredAt    int             `json:"lease_acquired_at,omitempty"`
+	LeaseAcquiredAt    time.Time       `json:"lease_acquired_at,omitempty"`
 	LastLeaseHeartBeat time.Time       `json:"last_lease_heart_beat,omitempty"`
 	Status             ExecutionStatus `json:"status,omitempty"`
 	Output             string          `json:"output,omitempty"`

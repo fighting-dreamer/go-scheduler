@@ -11,8 +11,8 @@ import (
 	"github.com/fighting-dreamer/go-scheduler/repo/db"
 	"github.com/fighting-dreamer/go-scheduler/repo/local"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func localStore() {
@@ -75,37 +75,34 @@ func localStore() {
 	fmt.Println("Retrieved execution log:", retrievedLog)
 }
 
-func getLocalPostgresJobTableRepo(ctx context.Context) *db.Queries {
-	DATABASE_URL := "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"
-	conn, err := pgx.Connect(ctx, DATABASE_URL)
-	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
-	}
-	defer conn.Close(ctx)
-
-	repo := db.New(conn)
-	return repo
-
-}
-
 func usingLocalPostgres() {
 	ctx := context.Background()
 
-	jobTable := getLocalPostgresJobTableRepo(ctx)
+	DATABASE_URL := "postgres://postgres:password@localhost:5432/scheduler?sslmode=disable"
+	pool, err := pgxpool.New(ctx, DATABASE_URL)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Unable to create connection pool: %v\n", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	store := db.NewStore(pool)
 
 	var pgUUID pgtype.UUID
-	err := pgUUID.Scan(uuid.NewString())
+	err = pgUUID.Scan(uuid.NewString())
 	if err != nil {
 		log.Fatal(err)
 	}
-	res, err := jobTable.Add(ctx, db.AddParams{
+	res, err := store.AddJob(ctx, db.AddJobParams{
 		ID:                     pgUUID,
-		CronExpression:         "",
-		NextExecutionEpochTime: 0,
-		Enabled:                false,
+		CronExpression:         "*/1 * * * *",
+		NextExecutionEpochTime: time.Now().Unix(),
+		Enabled:                true,
 	})
-	fmt.Println(res, err)
+	if err != nil {
+		log.Fatalf("Add job failed: %v", err)
+	}
+	fmt.Println("Added job:", res)
 }
 
 func main() {

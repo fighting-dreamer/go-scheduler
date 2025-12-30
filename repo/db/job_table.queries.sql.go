@@ -11,21 +11,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const add = `-- name: Add :one
+const addJob = `-- name: AddJob :one
 INSERT INTO job_table(id, cron_expression, next_execution_epoch_time, enabled) 
 VALUES($1, $2, $3, $4)
 RETURNING id, cron_expression, next_execution_epoch_time, enabled, created_at
 `
 
-type AddParams struct {
+type AddJobParams struct {
 	ID                     pgtype.UUID
 	CronExpression         string
 	NextExecutionEpochTime int64
 	Enabled                bool
 }
 
-func (q *Queries) Add(ctx context.Context, arg AddParams) (JobTable, error) {
-	row := q.db.QueryRow(ctx, add,
+func (q *Queries) AddJob(ctx context.Context, arg AddJobParams) (JobTable, error) {
+	row := q.db.QueryRow(ctx, addJob,
 		arg.ID,
 		arg.CronExpression,
 		arg.NextExecutionEpochTime,
@@ -42,13 +42,13 @@ func (q *Queries) Add(ctx context.Context, arg AddParams) (JobTable, error) {
 	return i, err
 }
 
-const get = `-- name: Get :one
+const getJob = `-- name: GetJob :one
 SELECT id, cron_expression, next_execution_epoch_time, enabled, created_at FROM job_table
 WHERE id=$1
 `
 
-func (q *Queries) Get(ctx context.Context, id pgtype.UUID) (JobTable, error) {
-	row := q.db.QueryRow(ctx, get, id)
+func (q *Queries) GetJob(ctx context.Context, id pgtype.UUID) (JobTable, error) {
+	row := q.db.QueryRow(ctx, getJob, id)
 	var i JobTable
 	err := row.Scan(
 		&i.ID,
@@ -60,16 +60,16 @@ func (q *Queries) Get(ctx context.Context, id pgtype.UUID) (JobTable, error) {
 	return i, err
 }
 
-const remove = `-- name: Remove :exec
+const removeJob = `-- name: RemoveJob :exec
 DELETE FROM job_table WHERE id=$1
 `
 
-func (q *Queries) Remove(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, remove, id)
+func (q *Queries) RemoveJob(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, removeJob, id)
 	return err
 }
 
-const toggleStatus = `-- name: ToggleStatus :exec
+const toggleJobStatus = `-- name: ToggleJobStatus :exec
 UPDATE job_table
 SET enabled= CASE
     WHEN enabled = 0 THEN 1
@@ -78,7 +78,7 @@ END
 WHERE id = $1
 `
 
-func (q *Queries) ToggleStatus(ctx context.Context, id pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, toggleStatus, id)
+func (q *Queries) ToggleJobStatus(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, toggleJobStatus, id)
 	return err
 }

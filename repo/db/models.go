@@ -8,6 +8,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ExecutionLogTable struct {
+	ID                 pgtype.UUID
+	JobID              pgtype.UUID
+	ExecutionEpochTime int64
+	CreatedAt          pgtype.Timestamptz
+	StartedAt          pgtype.Timestamptz
+	WorkerID           pgtype.Int4
+	LeaseAcquiredAt    pgtype.Timestamptz
+	LastLeaseHeartbeat pgtype.Timestamptz
+	Status             int32
+	Output             pgtype.Text
+	Failure            pgtype.Text
+}
+
 type JobTable struct {
 	ID                     pgtype.UUID
 	CronExpression         string
