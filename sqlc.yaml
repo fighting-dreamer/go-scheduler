@@ -1,9 +1,10 @@
 version: "2"
 sql:
-  - engine: "postgressql"
-    schema: "./repo/migrations"
-    queries: "./repo/queries"
+  - engine: "postgresql" # Correct engine name
+    queries: "repo/queries"
+    schema: "repo/migrations"
     gen:
       go:
-        package: "postgres_repo"
-        out: "repo/postgres_repo"
+        package: "db"
+        out: "repo/db"
+        sql_package: "pgx/v5" # Recommended for modern PostgreSQL projects
