@@ -26,6 +26,7 @@ type JobTable struct {
 	ID                     pgtype.UUID
 	CronExpression         string
 	NextExecutionEpochTime int64
+	Operation              string
 	Enabled                bool
 	CreatedAt              pgtype.Timestamptz
 }

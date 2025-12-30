@@ -6,6 +6,7 @@ type IJobRepo interface {
 	Add(j entity.Job) (*entity.Job, error)
 	Get(jobID string) (*entity.Job, error)
 	Remove(jobID string) error
+	FindJobsToRunBetweenDuration(start int64, end int64) ([]*entity.Job, error)
 	ToggleStatus(jobID string) (bool, error)
 }
 

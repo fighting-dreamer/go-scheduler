@@ -55,3 +55,13 @@ func (ljs *LocalJobStore) ToggleStatus(jobID string) (bool, error) {
 	}
 	return false, errors.New("Job not found")
 }
+
+func (ljs *LocalJobStore) FindJobsToRunBetweenDuration(start int64, end int64) ([]*entity.Job, error) {
+	res := []*entity.Job{}
+	for i := 0; i < len(ljs.jobList); i++ {
+		if ljs.jobList[i].NextExecutionEpochTime >= start && ljs.jobList[i].NextExecutionEpochTime < end {
+			res = append(res, ljs.jobList[i])
+		}
+	}
+	return res, nil
+}

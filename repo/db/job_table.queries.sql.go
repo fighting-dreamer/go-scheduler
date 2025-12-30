@@ -12,15 +12,16 @@ import (
 )
 
 const addJob = `-- name: AddJob :one
-INSERT INTO job_table(id, cron_expression, next_execution_epoch_time, enabled) 
-VALUES($1, $2, $3, $4)
-RETURNING id, cron_expression, next_execution_epoch_time, enabled, created_at
+INSERT INTO job_table(id, cron_expression, next_execution_epoch_time, operation, enabled) 
+VALUES($1, $2, $3, $4, $5)
+RETURNING id, cron_expression, next_execution_epoch_time, operation, enabled, created_at
 `
 
 type AddJobParams struct {
 	ID                     pgtype.UUID
 	CronExpression         string
 	NextExecutionEpochTime int64
+	Operation              string
 	Enabled                bool
 }
 
@@ -29,6 +30,7 @@ func (q *Queries) AddJob(ctx context.Context, arg AddJobParams) (JobTable, error
 		arg.ID,
 		arg.CronExpression,
 		arg.NextExecutionEpochTime,
+		arg.Operation,
 		arg.Enabled,
 	)
 	var i JobTable
@@ -36,14 +38,52 @@ func (q *Queries) AddJob(ctx context.Context, arg AddJobParams) (JobTable, error
 		&i.ID,
 		&i.CronExpression,
 		&i.NextExecutionEpochTime,
+		&i.Operation,
 		&i.Enabled,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
+const findJobsToRunBetweenDuration = `-- name: FindJobsToRunBetweenDuration :many
+SELECT id, cron_expression, next_execution_epoch_time, operation, enabled, created_at FROM job_table
+WHERE next_execution_epoch_time<$2 AND next_execution_epoch_time>=$1
+`
+
+type FindJobsToRunBetweenDurationParams struct {
+	NextExecutionEpochTime   int64
+	NextExecutionEpochTime_2 int64
+}
+
+func (q *Queries) FindJobsToRunBetweenDuration(ctx context.Context, arg FindJobsToRunBetweenDurationParams) ([]JobTable, error) {
+	rows, err := q.db.Query(ctx, findJobsToRunBetweenDuration, arg.NextExecutionEpochTime, arg.NextExecutionEpochTime_2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []JobTable
+	for rows.Next() {
+		var i JobTable
+		if err := rows.Scan(
+			&i.ID,
+			&i.CronExpression,
+			&i.NextExecutionEpochTime,
+			&i.Operation,
+			&i.Enabled,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getJob = `-- name: GetJob :one
-SELECT id, cron_expression, next_execution_epoch_time, enabled, created_at FROM job_table
+SELECT id, cron_expression, next_execution_epoch_time, operation, enabled, created_at FROM job_table
 WHERE id=$1
 `
 
@@ -54,6 +94,7 @@ func (q *Queries) GetJob(ctx context.Context, id pgtype.UUID) (JobTable, error) 
 		&i.ID,
 		&i.CronExpression,
 		&i.NextExecutionEpochTime,
+		&i.Operation,
 		&i.Enabled,
 		&i.CreatedAt,
 	)
