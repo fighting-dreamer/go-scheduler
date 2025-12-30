@@ -1,0 +1,9 @@
+version: "2"
+sql:
+  - engine: "postgressql"
+    schema: "./repo/migrations"
+    queries: "./repo/queries"
+    gen:
+      go:
+        package: "postgres_repo"
+        out: "repo/postgres_repo"
